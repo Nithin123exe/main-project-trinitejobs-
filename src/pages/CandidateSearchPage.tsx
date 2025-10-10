@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Search, Filter, MapPin, Star, Users, Code, Mail, Phone } from 'lucide-react';
+import CandidateProfileModal from '../components/CandidateProfileModal';
 
 interface CandidateSearchPageProps {
   onNavigate: (page: string) => void;
@@ -9,61 +10,72 @@ const CandidateSearchPage: React.FC<CandidateSearchPageProps> = ({ onNavigate })
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSkill, setSelectedSkill] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
+  const [candidates, setCandidates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCandidate, setSelectedCandidate] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const candidates = [
-    {
+  // Fetch candidates from API
+  const fetchCandidates = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('search', searchTerm);
+      if (selectedSkill) params.append('skill', selectedSkill);
+      if (selectedLocation) params.append('location', selectedLocation);
       
-      id: 1,
-      name: "John Smith",
-      title: "Senior React Developer",
-      location: "San Francisco, CA",
-      experience: "5+ years",
-      skills: ["React", "TypeScript", "Node.js", "AWS"],
-      rating: 4.9,
-      availability: "Available",
-      salary: "$140k - $160k",
-      avatar: "JS"
-    },
-    {
-      id: 2,
-      name: "Sarah Anderson",
-      title: "AI Engineer",
-      location: "New York, NY",
-      experience: "7+ years",
-      skills: ["Python", "TensorFlow", "Machine Learning", "Docker"],
-      rating: 4.8,
-      availability: "Available",
-      salary: "$160k - $180k",
-      avatar: "SA"
-    },
-    {
-      id: 3,
-      name: "Mike Chen",
-      title: "DevOps Engineer",
-      location: "Seattle, WA",
-      experience: "6+ years",
-      skills: ["Kubernetes", "AWS", "Terraform", "Jenkins"],
-      rating: 4.7,
-      availability: "Available in 2 weeks",
-      salary: "$130k - $150k",
-      avatar: "MC"
-    },
-    {
-      id: 4,
-      name: "Emily Rodriguez",
-      title: "Full Stack Developer",
-      location: "Austin, TX",
-      experience: "4+ years",
-      skills: ["Vue.js", "Python", "PostgreSQL", "Redis"],
-      rating: 4.9,
-      availability: "Available",
-      salary: "$120k - $140k",
-      avatar: "ER"
+      const response = await fetch(`http://localhost:5000/api/candidates?${params}`);
+      if (response.ok) {
+        const data = await response.json();
+        setCandidates(data);
+      } else {
+        console.error('Failed to fetch candidates');
+        setCandidates([]);
+      }
+    } catch (error) {
+      console.error('Error fetching candidates:', error);
+      setCandidates([]);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
+
+  useEffect(() => {
+    fetchCandidates();
+  }, [searchTerm, selectedSkill, selectedLocation]);
 
   const skills = ["React", "Python", "TypeScript", "AWS", "Node.js", "Machine Learning", "Kubernetes", "Vue.js"];
   const locations = ["San Francisco, CA", "New York, NY", "Seattle, WA", "Austin, TX", "Remote"];
+
+  // Get avatar initials from name
+  const getAvatar = (name) => {
+    return name ? name.split(' ').map(n => n[0]).join('').toUpperCase() : 'NA';
+  };
+
+  // Get candidate name (handle both fullName and name fields)
+  const getCandidateName = (candidate) => {
+    return candidate.fullName || candidate.name || 'Anonymous';
+  };
+
+  // Get candidate location
+  const getCandidateLocation = (candidate) => {
+    return candidate.location || 'Location not specified';
+  };
+
+  // Get candidate skills
+  const getCandidateSkills = (candidate) => {
+    const skills = candidate.skills || [];
+    return skills.length > 0 ? skills : ['No skills listed'];
+  };
+
+  const handleViewProfile = (candidate) => {
+    setSelectedCandidate(candidate);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedCandidate(null);
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
@@ -129,25 +141,51 @@ const CandidateSearchPage: React.FC<CandidateSearchPageProps> = ({ onNavigate })
           </div>
         </div>
 
+        {/* Results Count */}
+        <div className="mb-6">
+          <p className="text-gray-600">
+            {loading ? 'Loading...' : `${candidates.length} candidates found`}
+            {(searchTerm || selectedSkill || selectedLocation) && (
+              <span className="ml-2 text-blue-600">
+                {searchTerm && ` for "${searchTerm}"`}
+                {selectedSkill && ` with ${selectedSkill}`}
+                {selectedLocation && ` in ${selectedLocation}`}
+              </span>
+            )}
+          </p>
+        </div>
+
         {/* Candidates Grid */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {candidates.map((candidate) => (
-            <div key={candidate.id} className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 border border-gray-200 hover:shadow-xl transition-all duration-300">
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-500">Loading candidates...</p>
+          </div>
+        ) : candidates.length === 0 ? (
+          <div className="text-center py-12">
+            <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No candidates found</h3>
+            <p className="text-gray-500">Try adjusting your search criteria or register as a candidate.</p>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-6">
+            {candidates.map((candidate) => (
+            <div key={candidate._id} className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 border border-gray-200 hover:shadow-xl transition-all duration-300">
               <div className="flex items-start space-x-4 mb-4">
                 <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
-                  {candidate.avatar}
+                  {getAvatar(getCandidateName(candidate))}
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">{candidate.name}</h3>
+                  <h3 className="text-xl font-bold text-gray-900 mb-1">{getCandidateName(candidate)}</h3>
                   <p className="text-blue-600 font-semibold mb-2">{candidate.title}</p>
                   <div className="flex items-center space-x-4 text-sm text-gray-600">
                     <div className="flex items-center space-x-1">
                       <MapPin className="w-4 h-4" />
-                      <span>{candidate.location}</span>
+                      <span>{getCandidateLocation(candidate)}</span>
                     </div>
                     <div className="flex items-center space-x-1">
                       <Users className="w-4 h-4" />
-                      <span>{candidate.experience}</span>
+                      <span>{candidate.experience || '2+ years'}</span>
                     </div>
                     <div className="flex items-center space-x-1">
                       <Star className="w-4 h-4 text-yellow-500" />
@@ -163,8 +201,11 @@ const CandidateSearchPage: React.FC<CandidateSearchPageProps> = ({ onNavigate })
                   <span>Skills</span>
                 </h4>
                 <div className="flex flex-wrap gap-2">
-                  {candidate.skills.map((skill, index) => (
-                    <span key={index} className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+                  {getCandidateSkills(candidate).map((skill, index) => (
+                    <span 
+                      key={index} 
+                      className={skill === 'No skills listed' ? 'text-gray-500 text-sm' : 'bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium'}
+                    >
                       {skill}
                     </span>
                   ))}
@@ -183,17 +224,24 @@ const CandidateSearchPage: React.FC<CandidateSearchPageProps> = ({ onNavigate })
               </div>
 
               <div className="flex space-x-3">
-                <button className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2">
+                <button 
+                  onClick={() => candidate.email && (window.location.href = `mailto:${candidate.email}`)}
+                  className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2"
+                >
                   <Mail className="w-4 h-4" />
                   <span>Contact</span>
                 </button>
-                <button className="flex-1 border border-gray-300 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:border-blue-600 hover:text-blue-600 transition-colors">
+                <button 
+                  onClick={() => handleViewProfile(candidate)}
+                  className="flex-1 border border-gray-300 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:border-blue-600 hover:text-blue-600 transition-colors"
+                >
                   View Profile
                 </button>
               </div>
             </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         <div className="text-center mt-12">
           <button className="bg-gray-900 text-white px-8 py-3 rounded-lg font-semibold hover:bg-gray-800 transition-colors">
@@ -201,6 +249,12 @@ const CandidateSearchPage: React.FC<CandidateSearchPageProps> = ({ onNavigate })
           </button>
         </div>
       </div>
+      
+      <CandidateProfileModal
+        candidate={selectedCandidate}
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+      />
     </div>
   );
 };

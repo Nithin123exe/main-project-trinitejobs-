@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-2xl font-bold mb-6">Backend Connection Test</h1>
+        
+        <div class="space-y-4">
+            <button onclick="testConnection()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                Test MongoDB Connection
+            </button>
+            
+            <button onclick="testRegistration()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                Test Registration
+            </button>
+            
+            <button onclick="getAllUsers()" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">
+                Get All Users
+            </button>
+        </div>
+        
+        <div id="results" class="mt-6 p-4 bg-white rounded border"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000/api';
+        
+        function log(message) {
+            const results = document.getElementById('results');
+            results.innerHTML += '<div class="mb-2">' + message + '</div>';
+        }
+        
+        async function testConnection() {
+            log('Testing MongoDB connection...');
+            try {
+                const response = await fetch(`${API_BASE}/test`);
+                const data = await response.json();
+                log(`✅ Connection test: ${JSON.stringify(data)}`);
+            } catch (error) {
+                log(`❌ Connection failed: ${error.message}`);
+            }
+        }
+        
+        async function testRegistration() {
+            log('Testing user registration...');
+            const testUser = {
+                fullName: 'Test User',
+                email: 'test_' + Date.now() + '@example.com',
+                password: '123456',
+                phone: '1234567890',
+                userType: 'jobseeker'
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testUser)
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    log(`✅ Registration successful: ${JSON.stringify(data)}`);
+                } else {
+                    log(`❌ Registration failed: ${JSON.stringify(data)}`);
+                }
+            } catch (error) {
+                log(`❌ Registration error: ${error.message}`);
+            }
+        }
+        
+        async function getAllUsers() {
+            log('Getting all users...');
+            try {
+                const response = await fetch(`${API_BASE}/users`);
+                const data = await response.json();
+                log(`📋 Users in database: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                log(`❌ Failed to get users: ${error.message}`);
+            }
+        }
+    </script>
+</body>
+</html>

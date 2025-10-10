@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Login - Trinitejob</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex items-center justify-center py-12 px-4">
+        <div class="max-w-md w-full space-y-8">
+            <div>
+                <h2 class="text-center text-3xl font-extrabold text-gray-900">Debug Login</h2>
+            </div>
+
+            <!-- Role Selection -->
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="selectRole('jobseeker')" id="jobseeker-btn" class="role-btn p-4 border-2 border-gray-300 rounded-lg hover:border-blue-500">
+                    <h3 class="text-lg font-medium">Job Seeker</h3>
+                </button>
+                <button onclick="selectRole('employer')" id="employer-btn" class="role-btn p-4 border-2 border-gray-300 rounded-lg hover:border-blue-500">
+                    <h3 class="text-lg font-medium">Employer</h3>
+                </button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="space-y-6" style="display: none;">
+                <div>
+                    <input id="email" type="email" value="test@example.com" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Email">
+                </div>
+                <div>
+                    <input id="password" type="password" value="password123" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Password">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md">Sign in</button>
+            </form>
+
+            <!-- Debug Info -->
+            <div id="debug-info" class="mt-4 p-4 bg-gray-100 rounded text-sm"></div>
+        </div>
+    </div>
+
+    <script>
+        let selectedRole = null;
+        const debugDiv = document.getElementById('debug-info');
+
+        function log(message) {
+            console.log(message);
+            debugDiv.innerHTML += message + '<br>';
+        }
+
+        function selectRole(role) {
+            selectedRole = role;
+            log(`Selected role: ${role}`);
+            
+            document.querySelectorAll('.role-btn').forEach(btn => {
+                btn.classList.remove('border-blue-500', 'bg-blue-50');
+                btn.classList.add('border-gray-300');
+            });
+            
+            const btnId = role === 'jobseeker' ? 'jobseeker-btn' : 'employer-btn';
+            document.getElementById(btnId).classList.remove('border-gray-300');
+            document.getElementById(btnId).classList.add('border-blue-500', 'bg-blue-50');
+            
+            document.getElementById('login-form').style.display = 'block';
+        }
+
+        // Simple login function without external dependencies
+        async function simpleLogin(email, password) {
+            try {
+                log(`Attempting login for: ${email}`);
+                
+                const response = await fetch('http://localhost:5000/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                log(`Response status: ${response.status}`);
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                log(`Login successful: ${data.user.email}`);
+                return data;
+                
+            } catch (error) {
+                log(`Login error: ${error.message}`);
+                throw error;
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            debugDiv.innerHTML = ''; // Clear debug info
+            
+            if (!selectedRole) {
+                log('ERROR: Please select account type first');
+                return;
+            }
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            if (!email || !password) {
+                log('ERROR: Please fill in all fields');
+                return;
+            }
+
+            try {
+                log('Starting login process...');
+                const response = await simpleLogin(email, password);
+                
+                if (response.user.userType !== selectedRole) {
+                    log(`ERROR: Account is ${response.user.userType}, not ${selectedRole}`);
+                    return;
+                }
+                
+                localStorage.setItem('user', JSON.stringify(response.user));
+                log('SUCCESS: Login completed, redirecting...');
+                
+                setTimeout(() => {
+                    if (selectedRole === 'jobseeker') {
+                        window.location.href = 'candidate-dashboard.html';
+                    } else {
+                        window.location.href = 'employer-dashboard.html';
+                    }
+                }, 1500);
+                
+            } catch (error) {
+                log(`FINAL ERROR: ${error.message}`);
+            }
+        });
+    </script>
+</body>
+</html>

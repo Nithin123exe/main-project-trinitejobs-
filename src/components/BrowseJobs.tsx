@@ -1,7 +1,13 @@
 import React from 'react';
 import { Search, Code, Database, Shield, BarChart3, Settings, Gamepad2, HelpCircle } from 'lucide-react';
 
-const BrowseJobs = () => {
+interface BrowseJobsProps {
+  onNavigate?: (page: string, filter?: string, filterType?: string) => void;
+  user?: {name: string, type: 'candidate' | 'employer'} | null;
+  onShowNotification?: (notification: {type: 'success' | 'error' | 'info', message: string}) => void;
+}
+
+const BrowseJobs: React.FC<BrowseJobsProps> = ({ onNavigate, user, onShowNotification }) => {
   const jobTitles = [
     { icon: Code, title: ".NET Developer", count: "1.2k", bgImage: "./images/net%20developer.jpg" },
     { icon: BarChart3, title: "Business Analyst", count: "890", bgImage: "./images/businessanalys.jpg" },
@@ -59,7 +65,29 @@ const BrowseJobs = () => {
                 'bg-gradient-to-br from-yellow-50 via-white to-orange-50'
               ];
               return (
-                <div key={index} className="group relative border-2 border-gray-200 rounded-xl p-5 hover:border-blue-400 hover:shadow-lg transition-all duration-200 cursor-pointer overflow-hidden h-32" style={{ backgroundImage: `url(${job.bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+                <div 
+                  key={index} 
+                  onClick={() => {
+                    if (user?.type === 'candidate') {
+                      // Candidate is logged in, go directly to job role page
+                      onNavigate && onNavigate('job-role', job.title);
+                    } else if (user?.type === 'employer') {
+                      // Employer trying to access candidate features
+                      if (onShowNotification) {
+                        onShowNotification({
+                          type: 'info',
+                          message: 'You are currently logged in as an employer. Please logout and login as a candidate to access candidate features.'
+                        });
+                      }
+                    } else {
+                      // User not logged in, show registration first
+                      sessionStorage.setItem('pendingJobRole', job.title);
+                      onNavigate && onNavigate('register');
+                    }
+                  }}
+                  className="group relative border-2 border-gray-200 rounded-xl p-5 hover:border-blue-400 hover:shadow-lg transition-all duration-200 cursor-pointer overflow-hidden h-32 transform hover:scale-105 active:scale-95" 
+                  style={{ backgroundImage: `url(${job.bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+                >
                   <div className="absolute inset-0 bg-black/50 group-hover:bg-black/40 transition-all"></div>
                   <div className="absolute top-0 right-0 w-20 h-20 bg-white rounded-full -mr-10 -mt-10 opacity-30 group-hover:opacity-50 transition-opacity"></div>
                   <div className="relative z-10">
@@ -85,7 +113,8 @@ const BrowseJobs = () => {
             {skills.map((skill, index) => (
               <span
                 key={index}
-                className="bg-blue-100 text-blue-800 px-4 py-2 rounded-full font-medium hover:bg-blue-200 transition-colors cursor-pointer"
+                onClick={() => onNavigate && onNavigate('skill-detail', skill)}
+                className="bg-blue-100 text-blue-800 px-4 py-2 rounded-full font-medium hover:bg-blue-200 transition-colors cursor-pointer transform hover:scale-105 active:scale-95"
               >
                 {skill}
               </span>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Connection Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8">
+    <h1 class="text-2xl font-bold mb-4">Server Connection Test</h1>
+    <button onclick="testConnection()" class="bg-blue-500 text-white px-4 py-2 rounded">Test Connection</button>
+    <div id="result" class="mt-4"></div>
+
+    <script>
+        async function testConnection() {
+            const result = document.getElementById('result');
+            result.innerHTML = 'Testing...';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/test');
+                const data = await response.json();
+                result.innerHTML = `<div class="text-green-600">✅ Success: ${data.message}</div>`;
+            } catch (error) {
+                result.innerHTML = `<div class="text-red-600">❌ Error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

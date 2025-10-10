@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Full Connection Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8 bg-gray-100">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-8">Frontend → Backend → MongoDB Atlas Test</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Frontend Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">1. Frontend Test</h2>
+                <button onclick="testFrontend()" class="bg-blue-500 text-white px-4 py-2 rounded">Test Frontend</button>
+                <div id="frontend-result" class="mt-4 text-sm"></div>
+            </div>
+            
+            <!-- Backend Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">2. Backend API Test</h2>
+                <button onclick="testBackend()" class="bg-green-500 text-white px-4 py-2 rounded">Test Backend</button>
+                <div id="backend-result" class="mt-4 text-sm"></div>
+            </div>
+            
+            <!-- Database Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">3. Database Test</h2>
+                <button onclick="testDatabase()" class="bg-purple-500 text-white px-4 py-2 rounded">Test Database</button>
+                <div id="database-result" class="mt-4 text-sm"></div>
+            </div>
+        </div>
+        
+        <!-- Full Flow Test -->
+        <div class="bg-white p-6 rounded-lg shadow mt-6">
+            <h2 class="text-xl font-semibold mb-4">4. Full Registration Flow Test</h2>
+            <button onclick="testFullFlow()" class="bg-red-500 text-white px-4 py-2 rounded">Test Complete Flow</button>
+            <div id="full-result" class="mt-4 text-sm"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000/api';
+        
+        function updateResult(elementId, message, isSuccess = true) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="p-2 rounded ${isSuccess ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">${message}</div>`;
+        }
+        
+        function testFrontend() {
+            updateResult('frontend-result', '✅ Frontend JavaScript is working!');
+            console.log('Frontend test passed');
+        }
+        
+        async function testBackend() {
+            try {
+                updateResult('backend-result', '🔄 Testing backend connection...');
+                
+                const response = await fetch(`${API_URL}/test`, {
+                    method: 'GET',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                updateResult('backend-result', `✅ Backend connected! Message: ${data.message}`);
+                console.log('Backend test passed:', data);
+                
+            } catch (error) {
+                updateResult('backend-result', `❌ Backend failed: ${error.message}`, false);
+                console.error('Backend test failed:', error);
+            }
+        }
+        
+        async function testDatabase() {
+            try {
+                updateResult('database-result', '🔄 Testing database connection...');
+                
+                const testUser = {
+                    email: `test_${Date.now()}@example.com`,
+                    password: 'test123',
+                    fullName: 'Test User',
+                    userType: 'jobseeker'
+                };
+                
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testUser)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Database test failed');
+                }
+                
+                const data = await response.json();
+                updateResult('database-result', `✅ Database connected! User ID: ${data.id}`);
+                console.log('Database test passed:', data);
+                
+            } catch (error) {
+                updateResult('database-result', `❌ Database failed: ${error.message}`, false);
+                console.error('Database test failed:', error);
+            }
+        }
+        
+        async function testFullFlow() {
+            const resultDiv = document.getElementById('full-result');
+            resultDiv.innerHTML = '🔄 Testing complete flow...';
+            
+            try {
+                // Step 1: Test backend connection
+                console.log('Step 1: Testing backend...');
+                const testResponse = await fetch(`${API_URL}/test`);
+                if (!testResponse.ok) throw new Error('Backend not responding');
+                
+                // Step 2: Register a user
+                console.log('Step 2: Registering user...');
+                const userData = {
+                    email: `fulltest_${Date.now()}@example.com`,
+                    password: 'password123',
+                    fullName: 'Full Test User',
+                    userType: 'jobseeker',
+                    phone: '1234567890'
+                };
+                
+                const registerResponse = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                if (!registerResponse.ok) {
+                    const errorData = await registerResponse.json();
+                    throw new Error(errorData.error || 'Registration failed');
+                }
+                
+                const registerData = await registerResponse.json();
+                
+                // Step 3: Try to login
+                console.log('Step 3: Testing login...');
+                const loginResponse = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: userData.email,
+                        password: userData.password
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    const errorData = await loginResponse.json();
+                    throw new Error(errorData.error || 'Login failed');
+                }
+                
+                const loginData = await loginResponse.json();
+                
+                resultDiv.innerHTML = `
+                    <div class="p-4 bg-green-100 text-green-800 rounded">
+                        <h3 class="font-bold">✅ Complete Flow Test PASSED!</h3>
+                        <p>✅ Frontend → Backend connection: OK</p>
+                        <p>✅ Backend → MongoDB Atlas: OK</p>
+                        <p>✅ User Registration: OK (ID: ${registerData.id})</p>
+                        <p>✅ User Login: OK (User: ${loginData.user.fullName})</p>
+                        <p class="mt-2 font-semibold">🎉 Your system is fully connected!</p>
+                    </div>
+                `;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="p-4 bg-red-100 text-red-800 rounded">
+                        <h3 class="font-bold">❌ Complete Flow Test FAILED!</h3>
+                        <p>Error: ${error.message}</p>
+                        <p class="mt-2">Check the browser console for more details.</p>
+                    </div>
+                `;
+                console.error('Full flow test failed:', error);
+            }
+        }
+    </script>
+</body>
+</html>

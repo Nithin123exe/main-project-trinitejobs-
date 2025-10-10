@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quick Login Fix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8">
+    <h1 class="text-2xl font-bold mb-4">Quick Login Test</h1>
+    
+    <div class="mb-4">
+        <button onclick="testServer()" class="bg-blue-500 text-white px-4 py-2 rounded mr-2">Test Server</button>
+        <button onclick="createTestUser()" class="bg-green-500 text-white px-4 py-2 rounded mr-2">Create Test User</button>
+        <button onclick="loginTest()" class="bg-purple-500 text-white px-4 py-2 rounded">Login Test</button>
+    </div>
+    
+    <div id="result" class="mt-4 p-4 border rounded"></div>
+
+    <script>
+        async function testServer() {
+            const result = document.getElementById('result');
+            result.innerHTML = 'Testing server...';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/test');
+                const data = await response.json();
+                result.innerHTML = `<div class="text-green-600">✅ Server: ${data.message}</div>`;
+            } catch (error) {
+                result.innerHTML = `<div class="text-red-600">❌ Server Error: ${error.message}</div>`;
+            }
+        }
+
+        async function createTestUser() {
+            const result = document.getElementById('result');
+            result.innerHTML = 'Creating test user...';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'password123',
+                        userType: 'jobseeker',
+                        fullName: 'Test User'
+                    })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    result.innerHTML = `<div class="text-green-600">✅ User created: test@example.com / password123</div>`;
+                } else {
+                    result.innerHTML = `<div class="text-yellow-600">⚠️ ${data.error || data.message}</div>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<div class="text-red-600">❌ Registration Error: ${error.message}</div>`;
+            }
+        }
+
+        async function loginTest() {
+            const result = document.getElementById('result');
+            result.innerHTML = 'Testing login...';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'password123'
+                    })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    result.innerHTML = `<div class="text-green-600">✅ Login Success: ${data.user.email}</div>`;
+                } else {
+                    result.innerHTML = `<div class="text-red-600">❌ Login Failed: ${data.error}</div>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<div class="text-red-600">❌ Login Error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

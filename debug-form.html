@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Registration Form</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-md mx-auto bg-white p-6 rounded-lg shadow">
+        <h1 class="text-2xl font-bold mb-6">Quick Registration Test</h1>
+        
+        <form id="quickRegForm">
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Full Name</label>
+                <input type="text" id="fullName" value="" placeholder="Enter your full name" class="w-full p-2 border rounded">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Email</label>
+                <input type="email" id="email" value="" class="w-full p-2 border rounded">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Password</label>
+                <input type="password" id="password" value="" placeholder="Enter password" class="w-full p-2 border rounded">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">User Type</label>
+                <select id="userType" class="w-full p-2 border rounded">
+                    <option value="jobseeker">Job Seeker</option>
+                    <option value="employer">Employer</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600">
+                Register & Save to MongoDB
+            </button>
+        </form>
+        
+        <div id="result" class="mt-4"></div>
+        
+        <div class="mt-6">
+            <button onclick="checkUsers()" class="w-full bg-green-500 text-white p-2 rounded hover:bg-green-600">
+                Check Users in Database
+            </button>
+            <div id="usersList" class="mt-4"></div>
+        </div>
+    </div>
+
+    <script>
+        // Generate unique email
+        document.getElementById('email').value = `test_${Date.now()}@example.com`;
+        
+        document.getElementById('quickRegForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="text-blue-600">Registering user...</div>';
+            
+            const userData = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                userType: document.getElementById('userType').value,
+                phone: '1234567890'
+            };
+            
+            console.log('Sending data:', userData);
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/register', {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Registration failed');
+                }
+                
+                const data = await response.json();
+                console.log('Success:', data);
+                
+                resultDiv.innerHTML = `
+                    <div class="p-4 bg-green-100 text-green-800 rounded">
+                        <h3 class="font-bold">✅ SUCCESS!</h3>
+                        <p>User registered with ID: ${data.id}</p>
+                        <p>✅ Data saved to MongoDB Atlas!</p>
+                    </div>
+                `;
+                
+                // Generate new email for next test
+                document.getElementById('email').value = `test_${Date.now()}@example.com`;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `
+                    <div class="p-4 bg-red-100 text-red-800 rounded">
+                        <h3 class="font-bold">❌ ERROR</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        });
+        
+        async function checkUsers() {
+            const usersDiv = document.getElementById('usersList');
+            usersDiv.innerHTML = '<div class="text-blue-600">Loading users...</div>';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/users');
+                const users = await response.json();
+                
+                if (users.length === 0) {
+                    usersDiv.innerHTML = '<div class="text-yellow-600">No users in database</div>';
+                } else {
+                    const usersList = users.slice(-5).map(user => `
+                        <div class="border-b py-2">
+                            <p><strong>${user.fullName}</strong></p>
+                            <p class="text-sm text-gray-600">${user.email} (${user.userType})</p>
+                            <p class="text-xs text-gray-500">${new Date(user.created_at).toLocaleString()}</p>
+                        </div>
+                    `).join('');
+                    
+                    usersDiv.innerHTML = `
+                        <div class="p-4 bg-green-100 text-green-800 rounded">
+                            <h3 class="font-bold">✅ Found ${users.length} users in MongoDB:</h3>
+                            <div class="mt-2 max-h-48 overflow-y-auto">
+                                ${usersList}
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                usersDiv.innerHTML = `
+                    <div class="p-4 bg-red-100 text-red-800 rounded">
+                        <p>Error: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

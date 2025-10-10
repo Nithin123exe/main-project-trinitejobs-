@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Job Portal Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-4xl font-bold text-center mb-8">🚀 Complete Job Portal Test</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- User Registration Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">1. User Registration</h2>
+                <button onclick="testUserRegistration()" class="bg-blue-500 text-white px-4 py-2 rounded mb-4">Test Registration</button>
+                <div id="user-reg-result" class="text-sm"></div>
+            </div>
+
+            <!-- Job Posting Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">2. Job Posting</h2>
+                <button onclick="testJobPosting()" class="bg-green-500 text-white px-4 py-2 rounded mb-4">Post Test Job</button>
+                <div id="job-post-result" class="text-sm"></div>
+            </div>
+
+            <!-- Job Application Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">3. Job Application</h2>
+                <button onclick="testJobApplication()" class="bg-purple-500 text-white px-4 py-2 rounded mb-4">Submit Application</button>
+                <div id="job-app-result" class="text-sm"></div>
+            </div>
+
+            <!-- View Jobs Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">4. View Jobs</h2>
+                <button onclick="testViewJobs()" class="bg-orange-500 text-white px-4 py-2 rounded mb-4">Load Jobs</button>
+                <div id="view-jobs-result" class="text-sm"></div>
+            </div>
+
+            <!-- View Applications Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">5. View Applications</h2>
+                <button onclick="testViewApplications()" class="bg-red-500 text-white px-4 py-2 rounded mb-4">Load Applications</button>
+                <div id="view-apps-result" class="text-sm"></div>
+            </div>
+
+            <!-- Search Jobs Test -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">6. Search Jobs</h2>
+                <button onclick="testSearchJobs()" class="bg-indigo-500 text-white px-4 py-2 rounded mb-4">Search Test</button>
+                <div id="search-result" class="text-sm"></div>
+            </div>
+        </div>
+
+        <!-- Complete Flow Test -->
+        <div class="bg-white p-6 rounded-lg shadow mt-8">
+            <h2 class="text-2xl font-semibold mb-4">🎯 Complete Job Portal Flow Test</h2>
+            <button onclick="testCompleteFlow()" class="bg-gray-800 text-white px-6 py-3 rounded-lg text-lg">Run Complete Test</button>
+            <div id="complete-flow-result" class="mt-4"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000/api';
+        let testData = {};
+
+        function updateResult(elementId, message, status = 'info') {
+            const element = document.getElementById(elementId);
+            const colors = {
+                success: 'bg-green-100 text-green-800 border-green-200',
+                error: 'bg-red-100 text-red-800 border-red-200',
+                info: 'bg-blue-100 text-blue-800 border-blue-200'
+            };
+            
+            element.innerHTML = `<div class="p-3 rounded border ${colors[status]}">${message}</div>`;
+        }
+
+        async function testUserRegistration() {
+            updateResult('user-reg-result', '🔄 Testing user registration...', 'info');
+            
+            const userData = {
+                email: `testuser_${Date.now()}@example.com`,
+                password: 'test123456',
+                fullName: 'Test User',
+                userType: 'jobseeker',
+                phone: '1234567890'
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Registration failed');
+                }
+                
+                const data = await response.json();
+                testData.userId = data.id;
+                testData.userEmail = userData.email;
+                testData.userPassword = userData.password;
+                
+                updateResult('user-reg-result', `✅ User registered! ID: ${data.id}`, 'success');
+                
+            } catch (error) {
+                updateResult('user-reg-result', `❌ Registration failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testJobPosting() {
+            updateResult('job-post-result', '🔄 Testing job posting...', 'info');
+            
+            const jobData = {
+                title: 'Test Software Engineer',
+                company: 'Test Company Inc.',
+                location: 'Test City, TC',
+                jobType: 'Full-time',
+                salary: '$80k - $120k',
+                experience: 'Mid Level',
+                description: 'This is a test job posting to verify the system works correctly.',
+                skills: ['JavaScript', 'React', 'Node.js'],
+                employer_id: testData.userId || 'test_employer_id'
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/jobs`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(jobData)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Job posting failed');
+                }
+                
+                const data = await response.json();
+                testData.jobId = data.id;
+                
+                updateResult('job-post-result', `✅ Job posted! ID: ${data.id}`, 'success');
+                
+            } catch (error) {
+                updateResult('job-post-result', `❌ Job posting failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testJobApplication() {
+            updateResult('job-app-result', '🔄 Testing job application...', 'info');
+            
+            if (!testData.jobId) {
+                updateResult('job-app-result', '⚠️ Please post a job first!', 'error');
+                return;
+            }
+            
+            const applicationData = {
+                job_id: testData.jobId,
+                user_id: testData.userId || 'test_user_id',
+                cover_letter: 'This is a test application to verify the system works correctly.',
+                resume_url: 'https://example.com/resume.pdf'
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/applications`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(applicationData)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Application failed');
+                }
+                
+                const data = await response.json();
+                testData.applicationId = data.id;
+                
+                updateResult('job-app-result', `✅ Application submitted! ID: ${data.id}`, 'success');
+                
+            } catch (error) {
+                updateResult('job-app-result', `❌ Application failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testViewJobs() {
+            updateResult('view-jobs-result', '🔄 Loading jobs from database...', 'info');
+            
+            try {
+                const response = await fetch(`${API_URL}/jobs`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const jobs = await response.json();
+                updateResult('view-jobs-result', `✅ Found ${jobs.length} jobs in database`, 'success');
+                
+            } catch (error) {
+                updateResult('view-jobs-result', `❌ Failed to load jobs: ${error.message}`, 'error');
+            }
+        }
+
+        async function testViewApplications() {
+            updateResult('view-apps-result', '🔄 Loading applications...', 'info');
+            
+            if (!testData.jobId) {
+                updateResult('view-apps-result', '⚠️ Please post a job first!', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/jobs/${testData.jobId}/applications`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const applications = await response.json();
+                updateResult('view-apps-result', `✅ Found ${applications.length} applications for job`, 'success');
+                
+            } catch (error) {
+                updateResult('view-apps-result', `❌ Failed to load applications: ${error.message}`, 'error');
+            }
+        }
+
+        async function testSearchJobs() {
+            updateResult('search-result', '🔄 Testing job search...', 'info');
+            
+            try {
+                const response = await fetch(`${API_URL}/search?q=engineer&location=city`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const results = await response.json();
+                updateResult('search-result', `✅ Search returned ${results.length} results`, 'success');
+                
+            } catch (error) {
+                updateResult('search-result', `❌ Search failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCompleteFlow() {
+            const resultDiv = document.getElementById('complete-flow-result');
+            resultDiv.innerHTML = '<div class="p-4 bg-blue-100 text-blue-800 rounded">🔄 Running complete job portal flow test...</div>';
+            
+            try {
+                let steps = [];
+                
+                // Step 1: Register user
+                const userData = {
+                    email: `flowtest_${Date.now()}@example.com`,
+                    password: 'test123456',
+                    fullName: 'Flow Test User',
+                    userType: 'employer',
+                    phone: '9876543210'
+                };
+                
+                const userResponse = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+                
+                if (!userResponse.ok) throw new Error('User registration failed');
+                const userResult = await userResponse.json();
+                steps.push('✅ User registered');
+                
+                // Step 2: Post job
+                const jobData = {
+                    title: 'Flow Test Developer',
+                    company: 'Flow Test Corp',
+                    location: 'Remote',
+                    jobType: 'Full-time',
+                    salary: '$100k - $150k',
+                    experience: 'Senior Level',
+                    description: 'Complete flow test job posting.',
+                    skills: ['Testing', 'Automation'],
+                    employer_id: userResult.id
+                };
+                
+                const jobResponse = await fetch(`${API_URL}/jobs`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(jobData)
+                });
+                
+                if (!jobResponse.ok) throw new Error('Job posting failed');
+                const jobResult = await jobResponse.json();
+                steps.push('✅ Job posted');
+                
+                // Step 3: Apply for job
+                const applicationData = {
+                    job_id: jobResult.id,
+                    user_id: userResult.id,
+                    cover_letter: 'Flow test application',
+                    resume_url: 'https://example.com/resume.pdf'
+                };
+                
+                const appResponse = await fetch(`${API_URL}/applications`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(applicationData)
+                });
+                
+                if (!appResponse.ok) throw new Error('Job application failed');
+                const appResult = await appResponse.json();
+                steps.push('✅ Application submitted');
+                
+                // Step 4: View applications
+                const viewResponse = await fetch(`${API_URL}/jobs/${jobResult.id}/applications`);
+                if (!viewResponse.ok) throw new Error('View applications failed');
+                const applications = await viewResponse.json();
+                steps.push(`✅ Applications retrieved (${applications.length} found)`);
+                
+                resultDiv.innerHTML = `
+                    <div class="p-4 bg-green-100 text-green-800 rounded">
+                        <h3 class="font-bold text-lg mb-2">🎉 COMPLETE FLOW TEST PASSED!</h3>
+                        ${steps.map(step => `<p>${step}</p>`).join('')}
+                        <p class="mt-3 font-semibold">✨ Your job portal is fully functional!</p>
+                        <p class="text-sm mt-2">All data saved to MongoDB Atlas successfully!</p>
+                    </div>
+                `;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="p-4 bg-red-100 text-red-800 rounded">
+                        <h3 class="font-bold text-lg mb-2">❌ COMPLETE FLOW TEST FAILED!</h3>
+                        <p>Error: ${error.message}</p>
+                        <p class="text-sm mt-2">Check individual tests above for more details.</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

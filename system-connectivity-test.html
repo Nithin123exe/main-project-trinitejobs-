@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Connectivity Test - Trinitejob</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-4xl font-bold text-center mb-8 text-gray-900">🔍 Trinitejob System Connectivity Test</h1>
+        
+        <!-- Overall Status -->
+        <div id="overall-status" class="mb-8 p-6 rounded-lg border-2 border-gray-300">
+            <h2 class="text-2xl font-semibold mb-4">Overall System Status</h2>
+            <div id="status-indicator" class="text-lg">🔄 Testing in progress...</div>
+        </div>
+
+        <!-- Test Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Frontend Test -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold mb-4 text-blue-600">1. Frontend</h3>
+                <button onclick="testFrontend()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded mb-4">Test Frontend</button>
+                <div id="frontend-result" class="text-sm"></div>
+            </div>
+
+            <!-- Backend API Test -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold mb-4 text-green-600">2. Backend API</h3>
+                <button onclick="testBackend()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded mb-4">Test Backend</button>
+                <div id="backend-result" class="text-sm"></div>
+            </div>
+
+            <!-- MongoDB Atlas Test -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold mb-4 text-purple-600">3. MongoDB Atlas</h3>
+                <button onclick="testDatabase()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded mb-4">Test Database</button>
+                <div id="database-result" class="text-sm"></div>
+            </div>
+
+            <!-- User Registration Test -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold mb-4 text-orange-600">4. User Registration</h3>
+                <button onclick="testRegistration()" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded mb-4">Test Registration</button>
+                <div id="registration-result" class="text-sm"></div>
+            </div>
+
+            <!-- User Login Test -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold mb-4 text-red-600">5. User Login</h3>
+                <button onclick="testLogin()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded mb-4">Test Login</button>
+                <div id="login-result" class="text-sm"></div>
+            </div>
+
+            <!-- Jobs API Test -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold mb-4 text-indigo-600">6. Jobs API</h3>
+                <button onclick="testJobs()" class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded mb-4">Test Jobs</button>
+                <div id="jobs-result" class="text-sm"></div>
+            </div>
+        </div>
+
+        <!-- Complete Flow Test -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h3 class="text-2xl font-semibold mb-4 text-gray-800">🚀 Complete System Flow Test</h3>
+            <button onclick="testCompleteFlow()" class="bg-gray-800 hover:bg-gray-900 text-white px-6 py-3 rounded-lg text-lg">Run Complete Test</button>
+            <div id="complete-result" class="mt-4 text-sm"></div>
+        </div>
+
+        <!-- Test All Button -->
+        <div class="text-center">
+            <button onclick="runAllTests()" class="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-8 py-4 rounded-lg text-xl font-semibold shadow-lg">
+                🧪 Run All Tests
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000/api';
+        let testResults = {};
+        let testUser = null;
+
+        function updateResult(elementId, message, status = 'info') {
+            const element = document.getElementById(elementId);
+            const colors = {
+                success: 'bg-green-100 text-green-800 border-green-200',
+                error: 'bg-red-100 text-red-800 border-red-200',
+                info: 'bg-blue-100 text-blue-800 border-blue-200',
+                warning: 'bg-yellow-100 text-yellow-800 border-yellow-200'
+            };
+            
+            element.innerHTML = `<div class="p-3 rounded border ${colors[status]}">${message}</div>`;
+            testResults[elementId] = status;
+            updateOverallStatus();
+        }
+
+        function updateOverallStatus() {
+            const statusElement = document.getElementById('status-indicator');
+            const results = Object.values(testResults);
+            
+            if (results.length === 0) {
+                statusElement.innerHTML = '🔄 No tests run yet';
+                return;
+            }
+            
+            const hasErrors = results.includes('error');
+            const hasWarnings = results.includes('warning');
+            const allSuccess = results.every(r => r === 'success');
+            
+            if (allSuccess && results.length >= 6) {
+                statusElement.innerHTML = '✅ All systems operational! Your website is fully connected.';
+                document.getElementById('overall-status').className = 'mb-8 p-6 rounded-lg border-2 border-green-500 bg-green-50';
+            } else if (hasErrors) {
+                statusElement.innerHTML = '❌ Some systems have issues. Check individual test results.';
+                document.getElementById('overall-status').className = 'mb-8 p-6 rounded-lg border-2 border-red-500 bg-red-50';
+            } else if (hasWarnings) {
+                statusElement.innerHTML = '⚠️ Some systems have warnings. Review test results.';
+                document.getElementById('overall-status').className = 'mb-8 p-6 rounded-lg border-2 border-yellow-500 bg-yellow-50';
+            } else {
+                statusElement.innerHTML = '🔄 Testing in progress...';
+                document.getElementById('overall-status').className = 'mb-8 p-6 rounded-lg border-2 border-blue-500 bg-blue-50';
+            }
+        }
+
+        async function testFrontend() {
+            updateResult('frontend-result', '🔄 Testing frontend JavaScript...', 'info');
+            
+            try {
+                // Test basic JavaScript functionality
+                const testArray = [1, 2, 3];
+                const testObject = { name: 'test' };
+                
+                if (testArray.length === 3 && testObject.name === 'test') {
+                    updateResult('frontend-result', '✅ Frontend JavaScript is working correctly!', 'success');
+                } else {
+                    throw new Error('JavaScript basic functionality failed');
+                }
+            } catch (error) {
+                updateResult('frontend-result', `❌ Frontend test failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testBackend() {
+            updateResult('backend-result', '🔄 Testing backend connection...', 'info');
+            
+            try {
+                const response = await fetch(`${API_URL}/test`, {
+                    method: 'GET',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                updateResult('backend-result', `✅ Backend connected! Status: ${data.status}`, 'success');
+                
+            } catch (error) {
+                updateResult('backend-result', `❌ Backend connection failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDatabase() {
+            updateResult('database-result', '🔄 Testing MongoDB Atlas connection...', 'info');
+            
+            try {
+                // Test database by trying to get users (should work even if empty)
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'GET',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const users = await response.json();
+                updateResult('database-result', `✅ MongoDB Atlas connected! Found ${users.length} users in database`, 'success');
+                
+            } catch (error) {
+                updateResult('database-result', `❌ Database connection failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testRegistration() {
+            updateResult('registration-result', '🔄 Testing user registration...', 'info');
+            
+            try {
+                testUser = {
+                    email: `test_${Date.now()}@example.com`,
+                    password: 'test123456',
+                    fullName: 'Test User',
+                    userType: 'jobseeker',
+                    phone: '1234567890'
+                };
+                
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testUser)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Registration failed');
+                }
+                
+                const data = await response.json();
+                testUser.id = data.id;
+                updateResult('registration-result', `✅ User registration successful! User ID: ${data.id}`, 'success');
+                
+            } catch (error) {
+                updateResult('registration-result', `❌ Registration failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testLogin() {
+            updateResult('login-result', '🔄 Testing user login...', 'info');
+            
+            if (!testUser) {
+                updateResult('login-result', '⚠️ Run registration test first to create a test user', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: testUser.email,
+                        password: testUser.password
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Login failed');
+                }
+                
+                const data = await response.json();
+                updateResult('login-result', `✅ Login successful! Welcome ${data.user.fullName}`, 'success');
+                
+            } catch (error) {
+                updateResult('login-result', `❌ Login failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testJobs() {
+            updateResult('jobs-result', '🔄 Testing jobs API...', 'info');
+            
+            try {
+                const response = await fetch(`${API_URL}/jobs`, {
+                    method: 'GET',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const jobs = await response.json();
+                updateResult('jobs-result', `✅ Jobs API working! Found ${jobs.length} jobs in database`, 'success');
+                
+            } catch (error) {
+                updateResult('jobs-result', `❌ Jobs API failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCompleteFlow() {
+            const resultDiv = document.getElementById('complete-result');
+            resultDiv.innerHTML = '<div class="p-3 rounded border bg-blue-100 text-blue-800 border-blue-200">🔄 Running complete system flow test...</div>';
+            
+            try {
+                let steps = [];
+                
+                // Step 1: Test backend
+                const testResponse = await fetch(`${API_URL}/test`);
+                if (!testResponse.ok) throw new Error('Backend not responding');
+                steps.push('✅ Backend connection');
+                
+                // Step 2: Register user
+                const newUser = {
+                    email: `flowtest_${Date.now()}@example.com`,
+                    password: 'flowtest123',
+                    fullName: 'Flow Test User',
+                    userType: 'jobseeker',
+                    phone: '9876543210'
+                };
+                
+                const registerResponse = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newUser)
+                });
+                
+                if (!registerResponse.ok) {
+                    const errorData = await registerResponse.json();
+                    throw new Error(errorData.error || 'Registration failed');
+                }
+                
+                const registerData = await registerResponse.json();
+                steps.push('✅ User registration');
+                
+                // Step 3: Login
+                const loginResponse = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: newUser.email,
+                        password: newUser.password
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    const errorData = await loginResponse.json();
+                    throw new Error(errorData.error || 'Login failed');
+                }
+                
+                const loginData = await loginResponse.json();
+                steps.push('✅ User login');
+                
+                // Step 4: Get user profile
+                const profileResponse = await fetch(`${API_URL}/users/${registerData.id}`);
+                if (!profileResponse.ok) throw new Error('Profile retrieval failed');
+                steps.push('✅ Profile retrieval');
+                
+                // Step 5: Get jobs
+                const jobsResponse = await fetch(`${API_URL}/jobs`);
+                if (!jobsResponse.ok) throw new Error('Jobs retrieval failed');
+                const jobs = await jobsResponse.json();
+                steps.push(`✅ Jobs retrieval (${jobs.length} jobs)`);
+                
+                resultDiv.innerHTML = `
+                    <div class="p-4 bg-green-100 text-green-800 rounded border border-green-200">
+                        <h4 class="font-bold text-lg mb-2">🎉 Complete Flow Test PASSED!</h4>
+                        ${steps.map(step => `<p>${step}</p>`).join('')}
+                        <p class="mt-3 font-semibold">✨ Your entire system is working perfectly!</p>
+                        <p class="text-sm mt-2">Frontend ↔ Backend ↔ MongoDB Atlas: All connected!</p>
+                    </div>
+                `;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="p-4 bg-red-100 text-red-800 rounded border border-red-200">
+                        <h4 class="font-bold text-lg mb-2">❌ Complete Flow Test FAILED!</h4>
+                        <p>Error: ${error.message}</p>
+                        <p class="text-sm mt-2">Check individual tests above for more details.</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function runAllTests() {
+            updateResult('frontend-result', '🔄 Running...', 'info');
+            updateResult('backend-result', '🔄 Running...', 'info');
+            updateResult('database-result', '🔄 Running...', 'info');
+            updateResult('registration-result', '🔄 Running...', 'info');
+            updateResult('login-result', '🔄 Running...', 'info');
+            updateResult('jobs-result', '🔄 Running...', 'info');
+            
+            await testFrontend();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testBackend();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testDatabase();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testRegistration();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testLogin();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testJobs();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testCompleteFlow();
+        }
+
+        // Auto-run basic tests on page load
+        window.addEventListener('load', async () => {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            await testFrontend();
+            await testBackend();
+            await testDatabase();
+        });
+    </script>
+</body>
+</html>

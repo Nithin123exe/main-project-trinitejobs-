@@ -110,7 +110,7 @@ const CareerInsightsHubPage: React.FC<CareerInsightsHubPageProps> = ({ onNavigat
             <div
               key={index}
               onClick={section.action}
-              className="group bg-white/70 backdrop-blur-sm border border-gray-200 rounded-2xl p-8 hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer hover:border-blue-300"
+              className="group bg-white/70 backdrop-blur-sm border-2 border-gray-200 rounded-2xl p-8 hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer hover:border-blue-500 transform"
             >
               <div className="flex items-start space-x-4 mb-6">
                 <div className={`bg-${section.color}-100 p-4 rounded-xl group-hover:scale-110 transition-transform`}>

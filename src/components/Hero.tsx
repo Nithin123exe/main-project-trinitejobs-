@@ -1,11 +1,16 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Search, MapPin } from "lucide-react";
 
 interface HeroProps {
   onNavigate?: (page: string) => void;
+  user?: {name: string, type: 'candidate' | 'employer'} | null;
+  onShowNotification?: (notification: {type: 'success' | 'error' | 'info', message: string}) => void;
 }
 
-const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
+const Hero: React.FC<HeroProps> = ({ onNavigate, user, onShowNotification }) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [location, setLocation] = useState('');
+
   useEffect(() => {
     // Auto-show popup after 3 seconds when website loads
     const timer = setTimeout(() => {
@@ -104,6 +109,8 @@ const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
                 <input
                   type="text"
                   placeholder="Job title, skills or company"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -112,10 +119,25 @@ const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
                 <input
                   type="text"
                   placeholder="Location"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
                   className="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-              <button className="bg-blue-600 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-700 transition whitespace-nowrap shadow-lg">
+              <button 
+                onClick={() => {
+                  if (onNavigate) {
+                    if (user) {
+                      // User is logged in, go to job listings with search parameters
+                      onNavigate('job-listings', { searchTerm, location });
+                    } else {
+                      // User not logged in, show registration flow
+                      onNavigate('register');
+                    }
+                  }
+                }}
+                className="bg-blue-600 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-700 transition whitespace-nowrap shadow-lg"
+              >
                 Search Jobs
               </button>
             </div>
@@ -125,14 +147,34 @@ const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-8 flex flex-col sm:flex-row items-center justify-between shadow-lg gap-4">
             <div className="text-center sm:text-left">
               <h3 className="text-xl font-semibold text-white mb-1">
-                Looking to hire tech talent?
+                Looking to hire tech talent
               </h3>
               <p className="text-white/90 text-base">
                 Find a solution to fit your needs.
               </p>
             </div>
             <button 
-              onClick={() => onNavigate && onNavigate('employers')}
+              onClick={() => {
+                if (user?.type === 'employer') {
+                  // Employer clicking - go to employer features
+                  if (onNavigate) {
+                    onNavigate('employers');
+                  }
+                } else if (user?.type === 'candidate') {
+                  // Candidate clicking employer button - show notification
+                  if (onShowNotification) {
+                    onShowNotification({
+                      type: 'info',
+                      message: 'You are logged in as a candidate. Please logout and login as an employer to access hiring features.'
+                    });
+                  }
+                } else {
+                  // Not logged in - show registration
+                  if (onNavigate) {
+                    onNavigate('register');
+                  }
+                }
+              }}
               className="bg-white text-blue-600 px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition shadow-md"
             >
               Get Started

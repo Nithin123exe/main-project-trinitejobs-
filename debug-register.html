@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Register</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8">
+    <h1 class="text-2xl mb-4">Debug Registration Test</h1>
+    
+    <button onclick="testAPI()" class="bg-blue-500 text-white px-4 py-2 rounded mb-4">Test API Connection</button>
+    <button onclick="testRegister()" class="bg-green-500 text-white px-4 py-2 rounded mb-4">Test Register</button>
+    
+    <div id="result" class="mt-4 p-4 bg-gray-100 rounded"></div>
+
+    <script>
+        async function testAPI() {
+            const result = document.getElementById('result');
+            result.innerHTML = 'Testing API connection...';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/test', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                result.innerHTML = `
+                    <h3>API Test Result:</h3>
+                    <p>Status: ${response.status}</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                console.error('API Error:', error);
+                result.innerHTML = `
+                    <h3>API Test Failed:</h3>
+                    <p style="color: red;">${error.message}</p>
+                `;
+            }
+        }
+
+        async function testRegister() {
+            const result = document.getElementById('result');
+            result.innerHTML = 'Testing registration...';
+            
+            const userData = {
+                email: 'debug@test.com',
+                password: 'test123',
+                fullName: 'Debug User',
+                userType: 'jobseeker',
+                phone: '1234567890'
+            };
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                console.log('Register response status:', response.status);
+                const data = await response.json();
+                console.log('Register response data:', data);
+                
+                result.innerHTML = `
+                    <h3>Registration Test Result:</h3>
+                    <p>Status: ${response.status}</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                console.error('Registration Error:', error);
+                result.innerHTML = `
+                    <h3>Registration Test Failed:</h3>
+                    <p style="color: red;">${error.message}</p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

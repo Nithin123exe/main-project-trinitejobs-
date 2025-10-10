@@ -1,72 +1,123 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Search, MapPin, Filter, Briefcase, Clock, DollarSign } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Search, MapPin, Filter, Briefcase, Clock, DollarSign, X } from 'lucide-react';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
 
-const JobListingsPage = ({ onNavigate }: { onNavigate?: (page: string) => void }) => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [location, setLocation] = useState('');
+const JobListingsPage = ({ onNavigate, user, onLogout, searchParams }: { 
+  onNavigate?: (page: string) => void;
+  user?: {name: string, type: 'candidate' | 'employer'} | null;
+  onLogout?: () => void;
+  searchParams?: { searchTerm?: string; location?: string };
+}) => {
+  const [searchTerm, setSearchTerm] = useState(searchParams?.searchTerm || '');
+  const [location, setLocation] = useState(searchParams?.location || '');
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [filteredJobs, setFilteredJobs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({
+    jobType: '',
+    salaryRange: '',
+    experience: ''
+  });
 
-  const jobs = [
-    {
-      id: 1,
-      title: "Senior Frontend Developer",
-      company: "TechCorp Inc.",
-      location: "Remote",
-      salary: "$120k - $180k",
-      type: "Full-time",
-      posted: "2 days ago",
-      skills: ["React", "TypeScript", "Node.js"],
-      description: "We're looking for a senior frontend developer to join our growing team..."
-    },
-    {
-      id: 2,
-      title: "AI Engineer",
-      company: "DataFlow Solutions",
-      location: "San Francisco, CA",
-      salary: "$140k - $200k",
-      type: "Full-time",
-      posted: "1 day ago",
-      skills: ["Python", "TensorFlow", "Machine Learning"],
-      description: "Join our AI team to build cutting-edge machine learning solutions..."
-    },
-    {
-      id: 3,
-      title: "Full Stack Developer",
-      company: "StartupXYZ",
-      location: "New York, NY",
-      salary: "$100k - $150k",
-      type: "Full-time",
-      posted: "3 days ago",
-      skills: ["JavaScript", "React", "Express"],
-      description: "Help us build the next generation of web applications..."
-    },
-    {
-      id: 4,
-      title: "DevOps Engineer",
-      company: "CloudTech",
-      location: "Remote",
-      salary: "$110k - $160k",
-      type: "Full-time",
-      posted: "1 week ago",
-      skills: ["AWS", "Docker", "Kubernetes"],
-      description: "Manage and optimize our cloud infrastructure..."
+  // Fetch jobs from MongoDB
+  const fetchJobs = async () => {
+    setLoading(true);
+    try {
+      let url = 'http://localhost:5000/api/jobs';
+      
+      // If search parameters exist, use search endpoint
+      if (searchTerm || location) {
+        const params = new URLSearchParams();
+        if (searchTerm) params.append('q', searchTerm);
+        if (location) params.append('location', location);
+        url = `http://localhost:5000/api/search?${params}`;
+      }
+      
+      const response = await fetch(url);
+      if (response.ok) {
+        const jobsData = await response.json();
+        setJobs(jobsData);
+        setFilteredJobs(jobsData);
+      } else {
+        console.error('Failed to fetch jobs');
+      }
+    } catch (error) {
+      console.error('Error fetching jobs:', error);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
+
+  // Search and filter function
+  const performSearch = useCallback(() => {
+    let filtered = [...jobs];
+    
+    // Search by term
+    if (searchTerm) {
+      filtered = filtered.filter(job => 
+        job.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        job.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        job.description?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    
+    // Filter by location
+    if (location) {
+      filtered = filtered.filter(job => 
+        job.location?.toLowerCase().includes(location.toLowerCase())
+      );
+    }
+    
+    // Apply filters
+    if (filters.jobType) {
+      filtered = filtered.filter(job => job.type === filters.jobType);
+    }
+    
+    setFilteredJobs(filtered);
+  }, [searchTerm, location, jobs, filters]);
+
+  useEffect(() => {
+    fetchJobs();
+  }, []);
+  
+  useEffect(() => {
+    if (searchParams?.searchTerm || searchParams?.location) {
+      fetchJobs();
+    }
+  }, [searchParams]);
+  
+  useEffect(() => {
+    if (jobs.length > 0) {
+      const timeoutId = setTimeout(() => {
+        performSearch();
+      }, 300);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [performSearch, jobs]);
+  
+  const handleApplyNow = (job: any) => {
+    if (onNavigate) {
+      // Store job data for application
+      localStorage.setItem('selectedJob', JSON.stringify(job));
+      onNavigate('job-application');
+    }
+  };
+  
+  const handleFilterChange = (filterType: string, value: string) => {
+    setFilters(prev => ({ ...prev, [filterType]: value }));
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+      <Header onNavigate={onNavigate} user={user} onLogout={onLogout} />
+      
+      {/* Search Section */}
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between mb-6">
-            <button 
-              onClick={() => onNavigate && onNavigate('home')}
-              className="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4 mr-1" />
-              Back to home
-            </button>
+          <div className="flex items-center justify-center mb-6">
             <h1 className="text-3xl font-bold text-gray-900">Job Listings</h1>
-            <div></div>
           </div>
 
           {/* Search Bar */}
@@ -91,10 +142,7 @@ const JobListingsPage = ({ onNavigate }: { onNavigate?: (page: string) => void }
                 className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
-            <button className="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center space-x-2">
-              <Search className="w-5 h-5" />
-              <span>Search</span>
-            </button>
+
           </div>
         </div>
       </div>
@@ -102,23 +150,99 @@ const JobListingsPage = ({ onNavigate }: { onNavigate?: (page: string) => void }
       {/* Job Listings */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center justify-between mb-6">
-          <p className="text-gray-600">{jobs.length} jobs found</p>
-          <button className="flex items-center space-x-2 text-gray-600 hover:text-gray-800 border border-gray-300 px-4 py-2 rounded-lg">
+          <p className="text-gray-600">
+            {loading ? 'Searching...' : (
+              `${filteredJobs.length} jobs found` +
+              (searchTerm ? ` for "${searchTerm}"` : '') +
+              (location ? ` in "${location}"` : '')
+            )}
+          </p>
+          <button 
+            onClick={() => setShowFilters(!showFilters)}
+            className="flex items-center space-x-2 text-gray-600 hover:text-gray-800 border border-gray-300 px-4 py-2 rounded-lg"
+          >
             <Filter className="w-4 h-4" />
             <span>Filters</span>
           </button>
         </div>
 
-        <div className="space-y-6">
-          {jobs.map((job) => (
-            <div key={job.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
+        {/* Filter Panel */}
+        {showFilters && (
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900">Filters</h3>
+              <button onClick={() => setShowFilters(false)}>
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Job Type</label>
+                <select 
+                  value={filters.jobType}
+                  onChange={(e) => handleFilterChange('jobType', e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                >
+                  <option value="">All Types</option>
+                  <option value="Full-time">Full-time</option>
+                  <option value="Part-time">Part-time</option>
+                  <option value="Contract">Contract</option>
+                  <option value="Remote">Remote</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Experience</label>
+                <select 
+                  value={filters.experience}
+                  onChange={(e) => handleFilterChange('experience', e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                >
+                  <option value="">All Levels</option>
+                  <option value="Entry">Entry Level</option>
+                  <option value="Mid">Mid Level</option>
+                  <option value="Senior">Senior Level</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Salary Range</label>
+                <select 
+                  value={filters.salaryRange}
+                  onChange={(e) => handleFilterChange('salaryRange', e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                >
+                  <option value="">All Ranges</option>
+                  <option value="50k-100k">$50k - $100k</option>
+                  <option value="100k-150k">$100k - $150k</option>
+                  <option value="150k+">$150k+</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          </div>
+        ) : filteredJobs.length === 0 ? (
+          <div className="text-center py-12">
+            <Briefcase className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No jobs found</h3>
+            <p className="text-gray-500">Try adjusting your search terms or browse all jobs.</p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {filteredJobs.map((job) => (
+            <div key={job._id || job.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex-1">
                   <div className="flex items-start justify-between mb-2">
                     <h3 className="text-xl font-semibold text-gray-900 hover:text-blue-600 cursor-pointer">
                       {job.title}
                     </h3>
-                    <span className="text-sm text-gray-500 ml-4">{job.posted}</span>
+                    <span className="text-sm text-gray-500 ml-4">
+                      {job.created_at ? new Date(job.created_at).toLocaleDateString() : 'Recently posted'}
+                    </span>
                   </div>
                   
                   <p className="text-lg text-blue-600 font-medium mb-2">{job.company}</p>
@@ -130,7 +254,7 @@ const JobListingsPage = ({ onNavigate }: { onNavigate?: (page: string) => void }
                     </div>
                     <div className="flex items-center space-x-1">
                       <DollarSign className="w-4 h-4" />
-                      <span>{job.salary}</span>
+                      <span>{job.salary || 'Competitive'}</span>
                     </div>
                     <div className="flex items-center space-x-1">
                       <Briefcase className="w-4 h-4" />
@@ -140,25 +264,29 @@ const JobListingsPage = ({ onNavigate }: { onNavigate?: (page: string) => void }
 
                   <p className="text-gray-600 mb-4">{job.description}</p>
 
-                  <div className="flex flex-wrap gap-2">
-                    {job.skills.map((skill, index) => (
-                      <span key={index} className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                  {job.requirements && (
+                    <div className="text-sm text-gray-600 mb-4">
+                      <strong>Requirements:</strong> {job.requirements}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-4 lg:mt-0 lg:ml-6">
-                  <button className="w-full lg:w-auto bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                  <button 
+                    onClick={() => handleApplyNow(job)}
+                    className="w-full lg:w-auto bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                  >
                     Apply Now
                   </button>
                 </div>
               </div>
             </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
+      
+      <Footer onNavigate={onNavigate} />
     </div>
   );
 };

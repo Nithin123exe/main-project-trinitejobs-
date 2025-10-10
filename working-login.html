@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Working Login - Trinitejob</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <main class="min-h-screen flex items-center justify-center py-12">
+        <div class="max-w-md w-full space-y-8">
+            <div class="text-center">
+                <h2 class="text-3xl font-bold text-gray-900">Welcome Back</h2>
+                <p class="mt-2 text-gray-600">Sign in to your account</p>
+            </div>
+            
+            <div class="bg-white py-8 px-6 shadow-lg rounded-lg">
+                <form class="space-y-6" onsubmit="handleLogin(event)">
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                        <input id="email" type="email" value="akash@gmail.com" required 
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input id="password" type="password" value="password123" required 
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    
+                    <button type="submit" 
+                            class="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        Sign In
+                    </button>
+                </form>
+                
+                <div class="mt-4 space-y-2">
+                    <button onclick="createUser()" class="w-full py-2 px-4 bg-green-600 text-white rounded-md hover:bg-green-700">
+                        Create Test User First
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" class="fixed top-4 right-4 z-50 hidden"></div>
+
+    <script>
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            
+            toast.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-lg text-white ${colors[type] || colors.success}`;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        async function createUser() {
+            try {
+                showToast('Creating user...', 'info');
+                
+                const response = await fetch('http://127.0.0.1:5000/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'akash@gmail.com',
+                        password: 'password123',
+                        userType: 'employer',
+                        fullName: 'Akash Kumar',
+                        companyName: 'Test Company'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showToast('User created successfully!', 'success');
+                } else {
+                    showToast(data.error || 'User creation failed', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to create user: ' + error.message, 'error');
+            }
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                showToast('Logging in...', 'info');
+                
+                const response = await fetch('http://127.0.0.1:5000/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    showToast('Login successful!', 'success');
+                    
+                    setTimeout(() => {
+                        if (data.user.userType === 'employer') {
+                            window.location.href = 'employer-dashboard.html';
+                        } else {
+                            window.location.href = 'candidate-dashboard.html';
+                        }
+                    }, 1500);
+                } else {
+                    showToast(data.error || 'Login failed', 'error');
+                }
+            } catch (error) {
+                showToast('Login failed: ' + error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

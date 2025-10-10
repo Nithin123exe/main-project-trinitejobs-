@@ -3,9 +3,10 @@ import { Filter, Target, TrendingUp, ArrowRight } from 'lucide-react';
 
 interface TechProfessionalsProps {
   onNavigate?: (page: string) => void;
+  user?: {name: string, type: 'candidate' | 'employer'} | null;
 }
 
-const TechProfessionals: React.FC<TechProfessionalsProps> = ({ onNavigate }) => {
+const TechProfessionals: React.FC<TechProfessionalsProps> = ({ onNavigate, user }) => {
   const features = [
     {
       icon: Filter,
@@ -51,7 +52,17 @@ const TechProfessionals: React.FC<TechProfessionalsProps> = ({ onNavigate }) => 
             </div>
             
             <button 
-              onClick={() => onNavigate && onNavigate('register')}
+              onClick={() => {
+                if (onNavigate) {
+                  if (user?.type === 'candidate') {
+                    onNavigate('candidate-profile');
+                  } else if (user?.type === 'employer') {
+                    onNavigate('company-profile');
+                  } else {
+                    onNavigate('register');
+                  }
+                }
+              }}
               className="bg-blue-600 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center space-x-2"
             >
               <span>Create your free profile</span>

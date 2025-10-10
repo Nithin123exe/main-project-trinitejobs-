@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Login - Trinitejob</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-md mx-auto bg-white p-6 rounded-lg shadow">
+        <h1 class="text-2xl font-bold mb-6">Demo Login</h1>
+        
+        <div class="space-y-4 mb-6">
+            <div class="p-4 bg-blue-50 rounded">
+                <h3 class="font-semibold">Job Seeker Account:</h3>
+                <p>Email: john@example.com</p>
+                <p>Password: password123</p>
+                <button onclick="quickLogin('john@example.com', 'password123')" class="mt-2 bg-blue-600 text-white px-4 py-2 rounded">Quick Login</button>
+            </div>
+            
+            <div class="p-4 bg-green-50 rounded">
+                <h3 class="font-semibold">Employer Account:</h3>
+                <p>Email: employer@company.com</p>
+                <p>Password: employer123</p>
+                <button onclick="quickLogin('employer@company.com', 'employer123')" class="mt-2 bg-green-600 text-white px-4 py-2 rounded">Quick Login</button>
+            </div>
+        </div>
+        
+        <div class="text-center">
+            <a href="login.html" class="text-blue-600 hover:underline">Go to Regular Login</a>
+        </div>
+    </div>
+
+    <script src="js/toast.js"></script>
+    <script src="js/offline-auth.js"></script>
+    <script>
+        async function quickLogin(email, password) {
+            try {
+                showToast('Logging in...', 'info');
+                const response = await loginUser({ email, password });
+                localStorage.setItem('user', JSON.stringify(response.user));
+                showToast(`Login successful! Welcome ${response.user.fullName}`, 'success');
+                
+                setTimeout(() => {
+                    if (response.user.userType === 'employer') {
+                        window.location.href = 'employer-dashboard.html';
+                    } else {
+                        window.location.href = 'candidate-dashboard.html';
+                    }
+                }, 1500);
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

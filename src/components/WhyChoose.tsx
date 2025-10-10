@@ -115,7 +115,7 @@ const WhyChoose: React.FC<WhyChooseProps> = ({ onNavigate }) => {
         
         <div className="text-center">
           <button 
-            onClick={() => onNavigate && onNavigate('job-listings')}
+            onClick={() => onNavigate && onNavigate('register')}
             className="bg-blue-600 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center space-x-2 mx-auto"
           >
             <span>Get started for free</span>

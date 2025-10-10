@@ -1,5 +1,35 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
+import { authAPI } from '../api/auth';
+
+// Toast notification function
+const showToast = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+  const existingToast = document.getElementById('toast');
+  if (existingToast) existingToast.remove();
+
+  const toast = document.createElement('div');
+  toast.id = 'toast';
+  toast.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full`;
+  
+  const colors = {
+    success: 'bg-green-500 text-white',
+    error: 'bg-red-500 text-white',
+    warning: 'bg-yellow-500 text-white',
+    info: 'bg-blue-500 text-white'
+  };
+  
+  toast.className += ` ${colors[type]}`;
+  toast.innerHTML = `
+    <div class="flex items-center">
+      <span>${message}</span>
+      <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-white hover:text-gray-200">×</button>
+    </div>
+  `;
+  
+  document.body.appendChild(toast);
+  setTimeout(() => toast.classList.remove('translate-x-full'), 100);
+  setTimeout(() => toast.remove(), 4000);
+};
 
 interface RegisterModalProps {
   isOpen: boolean;
@@ -16,14 +46,69 @@ const RegisterModal: React.FC<RegisterModalProps> = ({ isOpen, onClose, onNaviga
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle registration logic here
-    console.log('Register:', formData);
-    onClose();
+    setLoading(true);
+    setError('');
+    setSuccess('');
+
+    // Validate passwords match
+    if (formData.password !== formData.confirmPassword) {
+      const errorMsg = 'Passwords do not match';
+      setError(errorMsg);
+      showToast(errorMsg, 'error');
+      setLoading(false);
+      return;
+    }
+
+    // Validate password length
+    if (formData.password.length < 6) {
+      const errorMsg = 'Password must be at least 6 characters long';
+      setError(errorMsg);
+      showToast(errorMsg, 'error');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const response = await authAPI.register({
+        email: formData.email,
+        password: formData.password,
+        fullName: formData.name,
+        userType: 'jobseeker' // Default to jobseeker, can be changed later
+      });
+      
+      const successMsg = 'Account created successfully! You can now sign in.';
+      setSuccess(successMsg);
+      showToast(successMsg, 'success');
+      
+      // Clear form
+      setFormData({
+        name: '',
+        email: '',
+        password: '',
+        confirmPassword: ''
+      });
+      
+      // Redirect to login after 2 seconds
+      setTimeout(() => {
+        onClose();
+        onNavigate('login');
+      }, 2000);
+      
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : 'Registration failed';
+      setError(errorMsg);
+      showToast(errorMsg, 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,6 +133,18 @@ const RegisterModal: React.FC<RegisterModalProps> = ({ isOpen, onClose, onNaviga
             <h2 className="text-3xl font-bold text-gray-900 mb-2">Create Account</h2>
             <p className="text-gray-600">Join thousands of tech professionals</p>
           </div>
+
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+              {error}
+            </div>
+          )}
+          
+          {success && (
+            <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg">
+              {success}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
@@ -130,9 +227,10 @@ const RegisterModal: React.FC<RegisterModalProps> = ({ isOpen, onClose, onNaviga
 
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+              disabled={loading}
+              className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Create Account
+              {loading ? 'Creating Account...' : 'Create Account'}
             </button>
           </form>
 

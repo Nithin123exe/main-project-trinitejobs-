@@ -1,9 +1,16 @@
 import React from 'react';
-import { ArrowLeft, Search, Users, TrendingUp, UserCheck } from 'lucide-react';
+import { Search, Users, TrendingUp, UserCheck } from 'lucide-react';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
 
-const EmployersPage = ({ onNavigate }: { onNavigate?: (page: string) => void }) => {
+const EmployersPage = ({ onNavigate, user, onLogout }: { 
+  onNavigate?: (page: string) => void;
+  user?: {name: string, type: 'candidate' | 'employer'} | null;
+  onLogout?: () => void;
+}) => {
   return (
     <div className="min-h-screen bg-white">
+      <Header onNavigate={onNavigate} user={user} onLogout={onLogout} />
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-blue-50 to-indigo-100 py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -15,10 +22,16 @@ const EmployersPage = ({ onNavigate }: { onNavigate?: (page: string) => void }) 
               Access the largest network of tech professionals and find your next hire with precision targeting and AI-powered matching.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button className="bg-blue-600 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-700 transition-colors">
+              <button 
+                onClick={() => onNavigate && onNavigate('job-posting')}
+                className="bg-blue-600 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-700 transition-colors"
+              >
                 Post a Job
               </button>
-              <button className="border-2 border-blue-600 text-blue-600 px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-50 transition-colors">
+              <button 
+                onClick={() => onNavigate && onNavigate('candidate-search')}
+                className="border-2 border-blue-600 text-blue-600 px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-50 transition-colors"
+              >
                 Search Candidates
               </button>
             </div>
@@ -78,16 +91,7 @@ const EmployersPage = ({ onNavigate }: { onNavigate?: (page: string) => void }) 
         </div>
       </section>
 
-      {/* Back to Home */}
-      <div className="text-center py-8">
-        <button 
-          onClick={() => onNavigate && onNavigate('home')}
-          className="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back to home
-        </button>
-      </div>
+      <Footer onNavigate={onNavigate} />
     </div>
   );
 };

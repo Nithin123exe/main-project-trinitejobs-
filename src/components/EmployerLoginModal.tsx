@@ -1,24 +1,86 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, Building, Eye, EyeOff } from 'lucide-react';
+import { authAPI } from '../api/auth';
 
 interface EmployerLoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigate: (page: string) => void;
+  onLogin: (userData: {name: string, type: 'candidate' | 'employer'}) => void;
+  onShowNotification?: (notification: {type: 'success' | 'error' | 'info', message: string}) => void;
 }
 
-const EmployerLoginModal: React.FC<EmployerLoginModalProps> = ({ isOpen, onClose, onNavigate }) => {
+const EmployerLoginModal: React.FC<EmployerLoginModalProps> = ({ isOpen, onClose, onNavigate, onLogin, onShowNotification }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle employer login logic here
-    console.log('Employer Login:', { email, password });
-    onClose();
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await authAPI.login({ email, password });
+      
+      console.log('Employer login - API response userType:', response.user.userType);
+      
+      // Verify this is an employer account - REJECT candidates
+      if (response.user.userType !== 'employer') {
+        setError('This is a candidate account. Please use regular "Login" instead.');
+        setLoading(false);
+        return;
+      }
+      
+      // Store user data in localStorage
+      localStorage.setItem('user', JSON.stringify(response.user));
+      console.log('Stored employer user data:', response.user);
+      
+      // Call onLogin with user data
+      onLogin({ 
+        name: response.user.companyName || response.user.fullName || response.user.email.split('@')[0], 
+        type: 'employer' 
+      });
+      console.log('Set employer user type in app');
+      
+      // Call onLogin with user data
+      onLogin({ 
+        name: response.user.companyName || response.user.fullName || response.user.email.split('@')[0], 
+        type: 'employer' 
+      });
+      
+      // Close modal and navigate immediately
+      onClose();
+      onNavigate('dashboard');
+      
+      // Show success notification after navigation
+      setTimeout(() => {
+        if (onShowNotification) {
+          onShowNotification({
+            type: 'success',
+            message: 'Welcome back! Login successful.'
+          });
+        }
+      }, 100);
+      
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Login failed';
+      setError(errorMessage);
+      
+      // Show error notification
+      if (onShowNotification) {
+        onShowNotification({
+          type: 'error',
+          message: errorMessage
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -39,6 +101,12 @@ const EmployerLoginModal: React.FC<EmployerLoginModalProps> = ({ isOpen, onClose
             <h2 className="text-3xl font-bold text-gray-900 mb-2">Employer Portal</h2>
             <p className="text-gray-600">Access your hiring dashboard</p>
           </div>
+
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+              {error}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
@@ -80,9 +148,10 @@ const EmployerLoginModal: React.FC<EmployerLoginModalProps> = ({ isOpen, onClose
 
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+              disabled={loading}
+              className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Access Dashboard
+              {loading ? 'Signing In...' : 'Access Dashboard'}
             </button>
           </form>
 

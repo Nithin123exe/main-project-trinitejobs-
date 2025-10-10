@@ -1,7 +1,11 @@
 
 import { Calendar, TrendingUp, Users, ArrowRight } from 'lucide-react';
 
-const TrinitejobDaily = () => {
+interface TrinitejobDailyProps {
+  onNavigate?: (page: string) => void;
+}
+
+const TrinitejobDaily: React.FC<TrinitejobDailyProps> = ({ onNavigate }) => {
   const articles = [
     {
       title: "AI Skills in Highest Demand for 2025",
@@ -49,15 +53,19 @@ const TrinitejobDaily = () => {
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
           {articles.map((article, index) => (
-            <div key={index} className={`${article.bgColor} rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group`}>
+            <div 
+              key={index} 
+              className={`${article.bgColor} rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group cursor-pointer transform hover:scale-105 active:scale-95 border-2 border-transparent hover:border-blue-500`}
+              onClick={() => console.log(`Clicked on: ${article.title}`)}
+            >
               <img 
                 src={article.image} 
                 alt={article.title}
-                className="w-full h-48 object-cover"
+                className="w-full h-48 object-cover group-hover:brightness-110 transition-all duration-300"
               />
               <div className="p-8">
                 <div className="flex items-center space-x-2 mb-4">
-                  <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+                  <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium group-hover:bg-blue-200 transition-colors">
                     {article.category}
                   </span>
                   <span className="text-gray-500 text-sm">{article.date}</span>
@@ -70,8 +78,6 @@ const TrinitejobDaily = () => {
                 <p className="text-gray-600 leading-relaxed mb-6">
                   {article.excerpt}
                 </p>
-                
-
               </div>
             </div>
           ))}
@@ -79,7 +85,7 @@ const TrinitejobDaily = () => {
         
         <div className="text-center">
           <button 
-            onClick={() => window.location.href = 'jobs.html'}
+            onClick={() => onNavigate && onNavigate('daily-jobs')}
             className="bg-blue-600 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center space-x-2 mx-auto"
           >
             <span>Explore Trinitejob Daily</span>

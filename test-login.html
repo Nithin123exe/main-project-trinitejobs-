@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8">
+    <h1 class="text-2xl font-bold mb-4">Login Test</h1>
+    
+    <div class="mb-4">
+        <button onclick="testConnection()" class="bg-blue-500 text-white px-4 py-2 rounded mr-2">Test Connection</button>
+        <button onclick="testLogin()" class="bg-green-500 text-white px-4 py-2 rounded">Test Login</button>
+    </div>
+    
+    <div id="result" class="mt-4 p-4 border rounded"></div>
+
+    <script>
+        async function testConnection() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing connection...';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/test', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                const data = await response.json();
+                resultDiv.innerHTML = `<p class="text-green-600">✅ Connection Success: ${JSON.stringify(data)}</p>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="text-red-600">❌ Connection Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testLogin() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing login...';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'akash@gmail.com',
+                        password: 'password123'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `<p class="text-green-600">✅ Login Success: ${JSON.stringify(data)}</p>`;
+                } else {
+                    resultDiv.innerHTML = `<p class="text-yellow-600">⚠️ Login Response: ${JSON.stringify(data)}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="text-red-600">❌ Login Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

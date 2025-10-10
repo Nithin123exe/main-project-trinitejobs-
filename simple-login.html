@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Login - Trinitejob</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center">
+    <div class="max-w-md w-full bg-white p-8 rounded-lg shadow-md">
+        <h2 class="text-2xl font-bold text-center mb-6">Login</h2>
+        
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Email</label>
+                <input type="email" id="email" value="test@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md" required>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="password" value="password123" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md" required>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Account Type</label>
+                <select id="userType" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                    <option value="jobseeker">Job Seeker</option>
+                    <option value="employer">Employer</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700">
+                Login
+            </button>
+        </form>
+        
+        <div id="message" class="mt-4 p-3 rounded hidden"></div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const userType = document.getElementById('userType').value;
+            const messageDiv = document.getElementById('message');
+            
+            messageDiv.textContent = 'Logging in...';
+            messageDiv.className = 'mt-4 p-3 rounded bg-blue-100 text-blue-800';
+            messageDiv.classList.remove('hidden');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    if (data.user.userType !== userType) {
+                        messageDiv.textContent = `Account is ${data.user.userType}, not ${userType}`;
+                        messageDiv.className = 'mt-4 p-3 rounded bg-yellow-100 text-yellow-800';
+                        return;
+                    }
+                    
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    messageDiv.textContent = 'Login successful! Redirecting...';
+                    messageDiv.className = 'mt-4 p-3 rounded bg-green-100 text-green-800';
+                    
+                    setTimeout(() => {
+                        if (userType === 'jobseeker') {
+                            window.location.href = 'candidate-dashboard.html';
+                        } else {
+                            window.location.href = 'employer-dashboard.html';
+                        }
+                    }, 1500);
+                } else {
+                    messageDiv.textContent = data.error || 'Login failed';
+                    messageDiv.className = 'mt-4 p-3 rounded bg-red-100 text-red-800';
+                }
+            } catch (error) {
+                messageDiv.textContent = 'Connection error: ' + error.message;
+                messageDiv.className = 'mt-4 p-3 rounded bg-red-100 text-red-800';
+            }
+        });
+    </script>
+</body>
+</html>

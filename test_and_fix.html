@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test & Fix Connection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8 bg-gray-100">
+    <div class="max-w-2xl mx-auto bg-white p-6 rounded-lg shadow">
+        <h1 class="text-2xl font-bold mb-4">Connection Test & Fix</h1>
+        
+        <div class="space-y-4">
+            <button onclick="testConnection()" class="bg-blue-600 text-white px-4 py-2 rounded w-full">
+                🔍 Test Server Connection
+            </button>
+            
+            <button onclick="testToast()" class="bg-green-600 text-white px-4 py-2 rounded w-full">
+                🍞 Test Toast Notifications
+            </button>
+            
+            <button onclick="testLogin()" class="bg-purple-600 text-white px-4 py-2 rounded w-full">
+                🔐 Test Login API
+            </button>
+        </div>
+        
+        <div id="status" class="mt-6 p-4 bg-gray-50 rounded">
+            <p class="text-gray-600">Click buttons above to test...</p>
+        </div>
+        
+        <div class="mt-6 p-4 bg-yellow-50 rounded">
+            <h3 class="font-bold text-yellow-800">If tests fail:</h3>
+            <ol class="list-decimal list-inside text-yellow-700 mt-2">
+                <li>Double-click <code>auto_restart.bat</code></li>
+                <li>Wait 10 seconds</li>
+                <li>Refresh this page and test again</li>
+            </ol>
+        </div>
+    </div>
+
+    <script src="js/toast.js"></script>
+    <script>
+        let serverWorking = false;
+        
+        async function testConnection() {
+            const status = document.getElementById('status');
+            status.innerHTML = '<p class="text-blue-600">🔍 Testing server connection...</p>';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/test');
+                if (response.ok) {
+                    const data = await response.json();
+                    status.innerHTML = '<p class="text-green-600">✅ Server is working! ' + data.message + '</p>';
+                    showToast('Server connection successful!', 'success');
+                    serverWorking = true;
+                } else {
+                    throw new Error('Server responded with error: ' + response.status);
+                }
+            } catch (error) {
+                status.innerHTML = '<p class="text-red-600">❌ Server not accessible: ' + error.message + '</p>';
+                showToast('Server connection failed', 'error');
+                serverWorking = false;
+            }
+        }
+        
+        function testToast() {
+            showToast('Toast notifications are working!', 'success');
+            document.getElementById('status').innerHTML = '<p class="text-green-600">✅ Toast test completed - check top right corner</p>';
+        }
+        
+        async function testLogin() {
+            if (!serverWorking) {
+                showToast('Test server connection first!', 'warning');
+                return;
+            }
+            
+            const status = document.getElementById('status');
+            status.innerHTML = '<p class="text-blue-600">🔐 Testing login API...</p>';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'test@test.com', password: 'wrong' })
+                });
+                
+                if (response.status === 401) {
+                    status.innerHTML = '<p class="text-green-600">✅ Login API working (401 expected for wrong password)</p>';
+                    showToast('Login API is working correctly!', 'success');
+                } else {
+                    status.innerHTML = '<p class="text-yellow-600">⚠️ Unexpected response: ' + response.status + '</p>';
+                    showToast('Unexpected login response', 'warning');
+                }
+            } catch (error) {
+                status.innerHTML = '<p class="text-red-600">❌ Login API error: ' + error.message + '</p>';
+                showToast('Login API failed', 'error');
+            }
+        }
+        
+        // Auto-test on page load
+        window.onload = () => {
+            setTimeout(() => {
+                testToast();
+                setTimeout(testConnection, 1000);
+            }, 500);
+        };
+    </script>
+</body>
+</html>

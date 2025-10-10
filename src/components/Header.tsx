@@ -1,7 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Menu, X, Search, User, Building, ChevronDown } from 'lucide-react';
 
-const Header = ({ onNavigate }: { onNavigate?: (page: string) => void }) => {
+interface HeaderProps {
+  onNavigate?: (page: string) => void;
+  user?: {name: string, type: 'candidate' | 'employer'} | null;
+  onLogout?: () => void;
+}
+
+const Header: React.FC<HeaderProps> = ({ onNavigate, user, onLogout }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
@@ -30,20 +36,53 @@ const Header = ({ onNavigate }: { onNavigate?: (page: string) => void }) => {
   };
 
   const handleEmployersClick = () => {
-    window.location.href = 'hire-talent.html';
+    if (onNavigate) {
+      onNavigate('employers');
+    }
   };
 
   const handleFindJobsClick = () => {
     if (onNavigate) {
-      onNavigate('job-listings');
+      // Check if user is logged in
+      if (user) {
+        // User is logged in, go directly to job listings
+        onNavigate('job-listings');
+      } else {
+        // User not logged in, show registration flow
+        onNavigate('register');
+      }
     }
   };
 
   const handleCompaniesClick = () => {
     if (onNavigate) {
-      onNavigate('companies');
+      // Check if user is logged in
+      if (user) {
+        // User is logged in, go directly to companies
+        onNavigate('companies');
+      } else {
+        // User not logged in, show registration flow
+        onNavigate('register');
+      }
     }
   };
+
+  const handleCareerResourcesClick = () => {
+    if (onNavigate) {
+      // Check if user is logged in
+      if (user) {
+        // User is logged in, go directly to career resources
+        onNavigate('career-resources');
+      } else {
+        // User not logged in, show registration flow
+        onNavigate('register');
+      }
+    }
+  };
+
+
+
+
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -64,9 +103,12 @@ const Header = ({ onNavigate }: { onNavigate?: (page: string) => void }) => {
         <div className="flex items-center justify-between py-4">
           {/* Logo */}
           <div className="flex-shrink-0">
-            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-2 rounded-lg shadow-lg text-2xl font-bold">
+            <button 
+              onClick={() => onNavigate && onNavigate('home')}
+              className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-2 rounded-lg shadow-lg text-2xl font-bold hover:from-blue-700 hover:to-blue-800 transition-colors cursor-pointer"
+            >
               Trinitejobs
-            </div>
+            </button>
           </div>
 
           {/* Desktop Navigation */}
@@ -77,9 +119,9 @@ const Header = ({ onNavigate }: { onNavigate?: (page: string) => void }) => {
             <button onClick={handleCompaniesClick} className="text-gray-700 hover:text-blue-600 font-medium transition-colors">
               Companies
             </button>
-            <a href="#resources" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">
+            <button onClick={handleCareerResourcesClick} className="text-gray-700 hover:text-blue-600 font-medium transition-colors">
               Career Resources
-            </a>
+            </button>
             <div className="relative" ref={megaMenuRef}>
               <button 
                 onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
@@ -195,29 +237,58 @@ const Header = ({ onNavigate }: { onNavigate?: (page: string) => void }) => {
             <button onClick={handleEmployersClick} className="text-gray-700 hover:text-blue-600 font-medium transition-colors">
               For Employers
             </button>
-            <div className="relative" ref={dropdownRef}>
-              <button 
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors"
-              >
-                <User className="w-4 h-4" />
-                <span>Login/Register</span>
-                <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {isDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-                  <button onClick={handleLoginClick} className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
-                    Login
-                  </button>
-                  <button onClick={handleRegisterClick} className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
-                    Register
-                  </button>
-                  <button onClick={handleEmployerLoginClick} className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
-                    Employer Login
-                  </button>
-                </div>
-              )}
-            </div>
+            {user ? (
+              <div className="relative" ref={dropdownRef}>
+                <button 
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                >
+                  <User className="w-4 h-4" />
+                  <span>{user.name}</span>
+                  <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isDropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                    <button 
+                      onClick={() => {
+                        setIsDropdownOpen(false);
+                        onNavigate && onNavigate('dashboard');
+                      }} 
+                      className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                    >
+                      Dashboard
+                    </button>
+                    <button onClick={onLogout} className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="relative" ref={dropdownRef}>
+                <button 
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                >
+                  <User className="w-4 h-4" />
+                  <span>Login/Register</span>
+                  <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isDropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                    <button onClick={handleLoginClick} className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+                      Login
+                    </button>
+                    <button onClick={handleRegisterClick} className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+                      Register
+                    </button>
+                    <button onClick={handleEmployerLoginClick} className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+                      Employer Login
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Mobile menu button */}
@@ -241,9 +312,9 @@ const Header = ({ onNavigate }: { onNavigate?: (page: string) => void }) => {
               <button onClick={handleCompaniesClick} className="block text-left text-gray-700 hover:text-blue-600 font-medium">
                 Companies
               </button>
-              <a href="#resources" className="block text-gray-700 hover:text-blue-600 font-medium">
+              <button onClick={handleCareerResourcesClick} className="block text-left text-gray-700 hover:text-blue-600 font-medium">
                 Career Resources
-              </a>
+              </button>
               <button onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)} className="block text-left text-gray-700 hover:text-blue-600 font-medium">
                 Why Trinity
               </button>
